@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pengumpulan Berkas Pelatihan (Login Admin)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Vue.js 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+<div id="app" class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- SIDEBAR (Admin Only) -->
+    <aside v-if="isAdmin" class="w-full md:w-64 bg-teal-900 text-white flex flex-col transition-all duration-300">
+        <div class="p-6 border-b border-teal-800 flex items-center gap-3">
+            <div class="w-10 h-10 bg-teal-500 rounded-lg flex items-center justify-center text-xl font-bold">
+                🎓
+            </div>
+            <div>
+                <h1 class="font-bold text-lg tracking-wide">Admin Panel</h1>
+                <p class="text-xs text-teal-300">Manajemen Pelatihan</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-2">
+            <button @click="currentView = 'dashboard'" :class="['w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left', currentView === 'dashboard' ? 'bg-teal-800 text-white font-medium' : 'text-teal-200 hover:bg-teal-800 hover:text-white']">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                Dashboard Ringkasan
+            </button>
+            <button @click="currentView = 'participants'" :class="['w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left', currentView === 'participants' ? 'bg-teal-800 text-white font-medium' : 'text-teal-200 hover:bg-teal-800 hover:text-white']">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                Kelola Peserta
+            </button>
+            <button @click="currentView = 'verification'" :class="['w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-left', currentView === 'verification' ? 'bg-teal-800 text-white font-medium' : 'text-teal-200 hover:bg-teal-800 hover:text-white']">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                Verifikasi Berkas
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-teal-800">
+            <button @click="logoutAdmin" class="w-full flex items-center justify-center gap-2 bg-teal-800 hover:bg-teal-700 text-teal-200 py-2 rounded-lg transition-colors text-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                Keluar Admin
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+        
+        <!-- Header -->
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm z-10">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-teal-500 text-white rounded flex items-center justify-center font-bold">🎓</div>
+                <h1 class="text-xl font-bold text-slate-800 tracking-tight">Sistem Pelatihan <span class="text-teal-600">TrainApp</span></h1>
+            </div>
+            
+            <!-- Mode Switcher -->
+            <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-lg">
+                <button @click="switchToPublic" :class="['px-3 py-1.5 text-sm font-medium rounded-md transition-all', !isAdmin ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700']">
+                    Publik
+                </button>
+                <button @click="requestAdminAccess" :class="['px-3 py-1.5 text-sm font-medium rounded-md transition-all', isAdmin ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700']">
+                    Admin
+                </button>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="flex-1 overflow-y-auto p-6 md:p-10 bg-slate-50">
+            
+            <!-- ================= PUBLIC VIEW ================= -->
+            <transition name="fade" mode="out-in">
+                <div v-if="!isAdmin" key="public" class="max-w-3xl mx-auto space-y-8">
+                    
+                    <!-- Step 1: Form Data Diri -->
+                    <div v-if="publicStep === 1" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-teal-50 px-6 py-4 border-b border-teal-100">
+                            <h2 class="text-lg font-bold text-teal-800">Pendaftaran Peserta</h2>
+                            <p class="text-sm text-teal-600 mt-1">Lengkapi data diri Anda untuk memulai proses pendaftaran.</p>
+                        </div>
+                        
+                        <form @submit.prevent="validateAndNext" class="p-6 md:p-8 space-y-5">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div class="form-group">
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
+                                    <input type="text" v-model="formData.name" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all" placeholder="Contoh: Budi Santoso" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Instansi / Perusahaan</label>
+                                    <input type="text" v-model="formData.company" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all" placeholder="PT Sejahtera" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Email Aktif</label>
+                                    <input type="email" v-model="formData.email" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all" placeholder="nama@email.com" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor WhatsApp</label>
+                                    <input type="tel" v-model="formData.wa" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all" placeholder="08123456789" required>
+                                </div>
+                            </div>
+                            <div class="pt-4">
+                                <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-lg transition-colors shadow-md hover:shadow-lg">
+                                    Lanjut Unggah Berkas &rarr;
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Step 2: Upload Berkas -->
+                    <div v-else-if="publicStep === 2" class="space-y-6">
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <div>
+                                    <h2 class="text-lg font-bold text-slate-800">Unggah Berkas Persyaratan</h2>
+                                    <p class="text-sm text-slate-500 mt-1">Peserta: <span class="font-semibold text-teal-700">{{ formData.name }}</span></p>
+                                </div>
+                                <button @click="publicStep = 1" class="text-sm text-slate-500 hover:text-slate-800 font-medium">Kembali</button>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div v-for="(req, idx) in fileRequirements" :key="idx" class="border border-slate-200 rounded-lg p-4 hover:border-teal-300 hover:bg-teal-50 transition-colors">
+                                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-xs font-mono">{{ req.type }}</span>
+                                                <span class="text-sm font-semibold text-slate-800">{{ req.label }}</span>
+                                            </div>
+                                            <p class="text-xs text-slate-500">{{ req.hint }}</p>
+                                        </div>
+                                        
+                                        <label class="cursor-pointer bg-white border border-dashed border-teal-400 hover:border-teal-600 text-teal-600 hover:text-teal-700 px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                            {{ getFileName(idx) || 'Pilih File' }}
+                                            <input type="file" class="hidden" @change="handleFileSelect($event, idx)" :accept="req.accept">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+                                <button @click="submitAll" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-8 rounded-lg transition-colors shadow-md hover:shadow-lg w-full md:w-auto">
+                                    Kirim Semua Berkas
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Success -->
+                    <div v-else-if="publicStep === 3" class="bg-white rounded-xl shadow-sm border border-slate-200 p-10 text-center max-w-lg mx-auto mt-10">
+                        <div class="w-20 h-20 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl">
+                            ✅
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-800 mb-2">Data Terkirim!</h2>
+                        <p class="text-slate-500 mb-6">Terima kasih. Data pendaftaran dan berkas Anda telah masuk ke sistem kami untuk verifikasi.</p>
+                        <button @click="resetPublic" class="bg-teal-600 text-white font-medium py-2 px-6 rounded-lg hover:bg-teal-700">Selesai</button>
+                    </div>
+
+                </div>
+            </transition>
+
+            <!-- ================= ADMIN VIEW ================= -->
+            <transition name="fade" mode="out-in">
+                <div v-if="isAdmin" key="admin">
+                    
+                    <!-- Dashboard -->
+                    <div v-if="currentView === 'dashboard'" class="space-y-6">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-6">Dashboard Ringkasan</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden group">
+                                <div class="absolute right-0 top-0 h-full w-1 bg-teal-500 group-hover:w-2 transition-all"></div>
+                                <p class="text-sm font-medium text-slate-500 uppercase tracking-wide">Total Peserta</p>
+                                <p class="text-4xl font-bold text-slate-800 mt-2">{{ participants.length }}</p>
+                                <div class="mt-4 text-xs text-green-600 flex items-center gap-1">
+                                    <span>Terdaftar aktif</span>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden group">
+                                <div class="absolute right-0 top-0 h-full w-1 bg-orange-400 group-hover:w-2 transition-all"></div>
+                                <p class="text-sm font-medium text-slate-500 uppercase tracking-wide">Perlu Verifikasi</p>
+                                <p class="text-4xl font-bold text-slate-800 mt-2">{{ unverifiedCount }}</p>
+                                <div class="mt-4 text-xs text-orange-600 flex items-center gap-1">
+                                    <span>Berkas menunggu tinjauan</span>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden group">
+                                <div class="absolute right-0 top-0 h-full w-1 bg-green-500 group-hover:w-2 transition-all"></div>
+                                <p class="text-sm font-medium text-slate-500 uppercase tracking-wide">Persentase Kelulusan</p>
+                                <p class="text-4xl font-bold text-slate-800 mt-2">{{ passRate }}%</p>
+                                <div class="mt-4 text-xs text-slate-400">
+                                    <span>Berdasarkan kompetensi asesmen</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kelola Peserta (CRUD) -->
+                    <div v-else-if="currentView === 'participants'" class="space-y-6">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-2xl font-bold text-slate-800">Kelola Peserta</h2>
+                            <button @click="showAddModal = true" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-sm">
+                                <span>+ Tambah Peserta</span>
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold">
+                                        <tr>
+                                            <th class="px-6 py-4">ID</th>
+                                            <th class="px-6 py-4">Nama & Instansi</th>
+                                            <th class="px-6 py-4">Kontak</th>
+                                            <th class="px-6 py-4 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="p in participants" :key="p.id" class="hover:bg-slate-50">
+                                            <td class="px-6 py-4 text-sm text-slate-500">#{{ p.id }}</td>
+                                            <td class="px-6 py-4">
+                                                <div class="font-medium text-slate-800">{{ p.name }}</div>
+                                                <div class="text-xs text-slate-500">{{ p.company }}</div>
+                                            </td>
+                                            <td class="px-6 py-4 text-sm text-slate-600">
+                                                <div>{{ p.email }}</div>
+                                                <div>{{ p.wa }}</div>
+                                            </td>
+                                            <td class="px-6 py-4 text-right space-x-2">
+                                                <button @click="editParticipant(p)" class="text-teal-600 hover:text-teal-800 font-medium text-xs">Edit</button>
+                                                <button @click="deleteParticipant(p.id)" class="text-red-500 hover:text-red-700 font-medium text-xs">Hapus</button>
+                                            </td>
+                                        </tr>
+                                        <tr v-if="participants.length === 0">
+                                            <td colspan="4" class="px-6 py-8 text-center text-slate-400">Belum ada data peserta.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Verifikasi Berkas -->
+                    <div v-else-if="currentView === 'verification'" class="space-y-6">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-6">Verifikasi Berkas</h2>
+                        
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold">
+                                        <tr>
+                                            <th class="px-6 py-4">Nama Peserta</th>
+                                            <th class="px-6 py-4">Tipe Berkas</th>
+                                            <th class="px-6 py-4">Link File</th>
+                                            <th class="px-6 py-4">Status</th>
+                                            <th class="px-6 py-4">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="doc in allDocuments" :key="doc.id" class="hover:bg-slate-50">
+                                            <td class="px-6 py-4">
+                                                <div class="font-medium text-slate-800">{{ getParticipantName(doc.participantId) }}</div>
+                                            </td>
+                                            <td class="px-6 py-4 text-sm text-slate-600">
+                                                <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs">{{ doc.type }}</span>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <button @click="openFile(doc)" class="text-teal-600 hover:text-teal-800 font-medium text-xs border border-teal-200 px-3 py-1.5 rounded hover:bg-teal-50 transition-colors">
+                                                    {{ getFileActionText(doc.mimeType) }}
+                                                </button>
+                                                <div class="text-xs text-slate-400 mt-1">{{ doc.fileName }}</div>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <span v-if="doc.status === 'Pending'" class="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-xs font-bold">Pending</span>
+                                                <span v-else-if="doc.status === 'Approved'" class="bg-green-100 text-green-700 px-2 py-1 rounded-full text-xs font-bold">Approved</span>
+                                                <span v-else-if="doc.status === 'Revision'" class="bg-red-100 text-red-700 px-2 py-1 rounded-full text-xs font-bold">Revision</span>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <button @click="openVerifyModal(doc)" class="text-teal-600 border border-teal-200 hover:bg-teal-50 px-3 py-1.5 rounded text-xs font-medium transition-colors">
+                                                    Verifikasi
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr v-if="allDocuments.length === 0">
+                                            <td colspan="5" class="px-6 py-8 text-center text-slate-400">Belum ada berkas yang diunggah.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </transition>
+
+        </div>
+    </main>
+
+    <!-- MODAL: LOGIN ADMIN -->
+    <div v-if="showLoginModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 text-center">
+            <div class="w-16 h-16 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                🔒
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Akses Admin</h3>
+            <p class="text-sm text-slate-500 mb-4">Masukkan password untuk masuk ke mode Admin.</p>
+            
+            <div class="mb-4">
+                <input type="password" v-model="loginInput" @keyup.enter="attemptLogin" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none text-center text-lg tracking-widest" placeholder="Password">
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button @click="showLoginModal = false; loginInput = ''" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm font-medium">Batal</button>
+                <button @click="attemptLogin" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-medium shadow-sm">Masuk</button>
+            </div>
+            <p v-if="loginError" class="mt-3 text-red-500 text-xs font-bold">Password Salah!</p>
+        </div>
+    </div>
+
+    <!-- MODAL: VERIFIKASI -->
+    <div v-if="showVerifyModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 transform transition-all scale-100">
+            <h3 class="text-lg font-bold text-slate-800 mb-4">Verifikasi Dokumen</h3>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Ubah Status</label>
+                <div class="flex gap-3">
+                    <button v-for="status in ['Pending', 'Approved', 'Revision']" :key="status" 
+                            @click="activeVerify.status = status"
+                            :class="['flex-1 py-2 rounded-lg text-sm font-medium border', activeVerify.status === status ? 'bg-teal-50 border-teal-500 text-teal-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50']">
+                        {{ status }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Catatan Revisi (Opsional)</label>
+                <textarea v-model="activeVerify.note" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none text-sm" placeholder="Tulis catatan jika berkas tidak sesuai..."></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <button @click="showVerifyModal = false" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm font-medium">Batal</button>
+                <button @click="saveVerification" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-medium shadow-sm">Simpan Status</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: TAMBAH/EDIT PESERTA -->
+    <div v-if="showAddModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+            <h3 class="text-lg font-bold text-slate-800 mb-4">{{ isEditMode ? 'Edit Peserta' : 'Tambah Peserta Baru' }}</h3>
+            
+            <div class="space-y-4">
+                <div><label class="text-xs font-bold text-slate-500 uppercase">Nama</label><input v-model="tempParticipant.name" class="w-full border p-2 rounded text-sm"></div>
+                <div><label class="text-xs font-bold text-slate-500 uppercase">Instansi</label><input v-model="tempParticipant.company" class="w-full border p-2 rounded text-sm"></div>
+                <div><label class="text-xs font-bold text-slate-500 uppercase">Email</label><input v-model="tempParticipant.email" class="w-full border p-2 rounded text-sm"></div>
+                <div><label class="text-xs font-bold text-slate-500 uppercase">WA</label><input v-model="tempParticipant.wa" class="w-full border p-2 rounded text-sm"></div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-6">
+                <button @click="closeAddModal" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm font-medium">Batal</button>
+                <button @click="saveParticipant" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-medium shadow-sm">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div v-if="toast.show" class="fixed bottom-6 right-6 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-lg z-50 flex items-center gap-3 animate-bounce">
+        <span class="text-green-400 text-xl">✓</span>
+        <span class="font-medium">{{ toast.message }}</span>
+    </div>
+
+</div>
+
+<script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                isAdmin: false,
+                currentView: 'dashboard', 
+                publicStep: 1,
+                
+                // --- AUTHENTICATION ---
+                showLoginModal: false,
+                loginInput: '',
+                loginError: false,
+                adminPassword: 'admin123', // GANTI PASSWORD DISINI
+
+                // Form Data
+                formData: { name: '', company: '', email: '', wa: '' },
+                fileRequirements: [
+                    { type: 'KTP', label: 'Kartu Tanda Penduduk', hint: 'Format PDF, JPG, PNG', accept: '.pdf,.jpg,.png,.jpeg' },
+                    { type: 'Ijazah', label: 'Ijazah Terakhir', hint: 'Format PDF, JPG, PNG', accept: '.pdf,.jpg,.png,.jpeg' },
+                    { type: 'Word', label: 'Dokumen/Word', hint: 'Format .doc atau .docx', accept: '.doc,.docx' },
+                    { type: 'Foto', label: 'Pas Foto (3x4)', hint: 'Format JPG/PNG', accept: '.jpg,.png,.jpeg' }
+                ],
+                uploadedFiles: {},
+
+                // Mock Database
+                participants: [
+                    { id: 101, name: 'Andi Saputra', company: 'PT Maju Mundur', email: 'andi@example.com', wa: '08123456789', date: '2023-10-25' },
+                    { id: 102, name: 'Siti Aminah', company: 'CV Sejahtera', email: 'siti@example.com', wa: '08987654321', date: '2023-10-26' }
+                ],
+                documents: [],
+
+                // Admin Verification State
+                showVerifyModal: false,
+                activeVerify: { id: null, status: 'Pending', note: '' },
+
+                // Admin CRUD State
+                showAddModal: false,
+                isEditMode: false,
+                tempParticipant: { id: null, name: '', company: '', email: '', wa: '' },
+
+                toast: { show: false, message: '' }
+            };
+        },
+        computed: {
+            allDocuments() {
+                return this.documents.map(doc => {
+                    const p = this.participants.find(p => p.id === doc.participantId);
+                    return { ...doc, participantName: p ? p.name : 'Unknown' };
+                });
+            },
+            unverifiedCount() {
+                return this.documents.filter(d => d.status === 'Pending').length;
+            },
+            passRate() {
+                if (this.documents.length === 0) return 0;
+                const approved = this.documents.filter(d => d.status === 'Approved').length;
+                return Math.round((approved / this.documents.length) * 100);
+            }
+        },
+        methods: {
+            // --- AUTH METHODS ---
+            switchToPublic() {
+                this.isAdmin = false;
+            },
+            requestAdminAccess() {
+                // Cek apakah sudah login
+                const sessionLogin = sessionStorage.getItem('adminLoggedIn');
+                if (sessionLogin === 'true') {
+                    this.isAdmin = true;
+                } else {
+                    this.showLoginModal = true;
+                    this.loginInput = '';
+                    this.loginError = false;
+                }
+            },
+            attemptLogin() {
+                if (this.loginInput === this.adminPassword) {
+                    this.isLoggedIn = true;
+                    sessionStorage.setItem('adminLoggedIn', 'true'); // Simpan session
+                    this.showLoginModal = false;
+                    this.isAdmin = true;
+                    this.showToast('Login Berhasil');
+                } else {
+                    this.loginError = true;
+                    this.loginInput = '';
+                }
+            },
+            logoutAdmin() {
+                this.isAdmin = false;
+                sessionStorage.removeItem('adminLoggedIn');
+                this.showToast('Logout Berhasil');
+            },
+
+            // --- PUBLIC FLOW ---
+            validateAndNext() {
+                if(this.formData.name && this.formData.company) this.publicStep = 2;
+            },
+            handleFileSelect(event, index) {
+                const file = event.target.files[0];
+                if (file) {
+                    if (file.size > 2 * 1024 * 1024) {
+                        alert("File terlalu besar! Maksimal 2MB.");
+                        event.target.value = "";
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.readAsDataURL(file);
+                    reader.onload = () => {
+                        this.uploadedFiles[index] = {
+                            file: file,
+                            base64: reader.result,
+                            mimeType: file.type
+                        };
+                    };
+                }
+            },
+            getFileName(index) {
+                return this.uploadedFiles[index] ? this.uploadedFiles[index].file.name : '';
+            },
+            submitAll() {
+                const newParticipant = {
+                    id: Date.now(),
+                    ...this.formData,
+                    date: new Date().toISOString().split('T')[0]
+                };
+                this.participants.push(newParticipant);
+
+                for (const [idx, data] of Object.entries(this.uploadedFiles)) {
+                    if (data) {
+                        this.documents.push({
+                            id: Date.now() + parseInt(idx),
+                            participantId: newParticipant.id,
+                            type: this.fileRequirements[idx].type,
+                            fileName: data.file.name,
+                            url: data.base64, 
+                            mimeType: data.mimeType,
+                            status: 'Pending',
+                            note: ''
+                        });
+                    }
+                }
+                this.showToast('Berkas berhasil dikirim ke sistem!');
+                setTimeout(() => { this.publicStep = 3; }, 1000);
+            },
+            resetPublic() {
+                this.publicStep = 1;
+                this.formData = { name: '', company: '', email: '', wa: '' };
+                this.uploadedFiles = {};
+            },
+
+            // --- ADMIN CRUD ---
+            editParticipant(p) {
+                this.isEditMode = true;
+                this.tempParticipant = { ...p };
+                this.showAddModal = true;
+            },
+            saveParticipant() {
+                if (this.isEditMode) {
+                    const idx = this.participants.findIndex(p => p.id === this.tempParticipant.id);
+                    if (idx !== -1) this.participants[idx] = { ...this.tempParticipant };
+                } else {
+                    this.participants.push({ ...this.tempParticipant, id: Date.now(), date: new Date().toISOString().split('T')[0] });
+                }
+                this.closeAddModal();
+            },
+            deleteParticipant(id) {
+                if (confirm('Hapus peserta ini?')) {
+                    this.participants = this.participants.filter(p => p.id !== id);
+                    this.documents = this.documents.filter(d => d.participantId !== id);
+                }
+            },
+            closeAddModal() {
+                this.showAddModal = false;
+                this.isEditMode = false;
+                this.tempParticipant = { id: null, name: '', company: '', email: '', wa: '' };
+            },
+
+            // --- FILE HANDLING ---
+            getFileActionText(mime) {
+                if (mime.includes('pdf')) return 'Buka PDF';
+                if (mime.includes('word')) return 'Unduh Word';
+                return 'Lihat/Unduh';
+            },
+            openFile(doc) {
+                const parts = doc.url.split(',');
+                const mime = doc.mimeType;
+                try {
+                    const bstr = atob(parts[1]);
+                    let n = bstr.length;
+                    const u8arr = new Uint8Array(n);
+                    while (n--) { u8arr[n] = bstr.charCodeAt(n); }
+                    const blob = new Blob([u8arr], { type: mime });
+                    const blobUrl = URL.createObjectURL(blob);
+                    
+                    if (mime.includes('application/pdf')) {
+                        window.open(blobUrl, '_blank');
+                    } else if (mime.includes('word') || mime.includes('msword')) {
+                        const link = document.createElement('a');
+                        link.href = blobUrl;
+                        link.download = doc.fileName;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        alert("File Word telah diunduh.");
+                    } else {
+                        window.open(blobUrl, '_blank');
+                    }
+                } catch (e) {
+                    alert("Gagal membuka file. Data mungkin rusak.");
+                }
+            },
+
+            // --- VERIFICATION ---
+            getParticipantName(id) {
+                const p = this.participants.find(p => p.id === id);
+                return p ? p.name : 'Unknown';
+            },
+            openVerifyModal(doc) {
+                this.activeVerify = { 
+                    id: doc.id, 
+                    status: doc.status, 
+                    note: doc.note || '' 
+                };
+                this.showVerifyModal = true;
+            },
+            saveVerification() {
+                const idx = this.documents.findIndex(d => d.id === this.activeVerify.id);
+                if (idx !== -1) {
+                    this.documents[idx].status = this.activeVerify.status;
+                    this.documents[idx].note = this.activeVerify.note;
+                }
+                this.showVerifyModal = false;
+                this.showToast('Status verifikasi diperbarui');
+            },
+
+            showToast(msg) {
+                this.toast.message = msg;
+                this.toast.show = true;
+                setTimeout(() => { this.toast.show = false; }, 3000);
+            }
+        },
+        mounted() {
+            // Load data
+            const savedParticipants = localStorage.getItem('app_participants');
+            const savedDocuments = localStorage.getItem('app_documents');
+            if (savedParticipants) this.participants = JSON.parse(savedParticipants);
+            if (savedDocuments) this.documents = JSON.parse(savedDocuments);
+            
+            // Cek sesi login saat load (opsional)
+            if(sessionStorage.getItem('adminLoggedIn') === 'true') {
+                this.isAdmin = true;
+            }
+        },
+        watch: {
+            participants(newVal) { localStorage.setItem('app_participants', JSON.stringify(newVal)); },
+            documents(newVal) { localStorage.setItem('app_documents', JSON.stringify(newVal)); }
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
